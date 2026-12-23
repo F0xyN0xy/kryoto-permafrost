@@ -1087,7 +1087,7 @@ pub fn freeze(options: &Options, progress: &Progress) -> Result<Report> {
         } else {
             main_part.clone().context("the repack came out empty")?
         };
-        test_against(&manifest, &Source::new(&container), &options.source, threads, options.memory, progress)?;
+        test_against(&manifest, &Source::new(&container), &options.source, threads, options.memory, options.free_memory, progress)?;
     }
 
     let _ = fs::remove_dir_all(&work);

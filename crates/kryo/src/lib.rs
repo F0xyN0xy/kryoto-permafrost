@@ -5,6 +5,7 @@
 
 pub mod codec;
 pub mod format;
+pub mod memory;
 pub mod power;
 pub mod progress;
 pub mod thaw;
@@ -55,8 +56,14 @@ where
 pub struct MemoryGate {
     limit: u64,
     free: Option<fn() -> u64>,
-    used: Mutex<u64>,
+    inside: Mutex<Inside>,
     freed: Condvar,
+}
+
+struct Inside {
+    used: u64,
+    /// What the PC had left for this work, all of it together.
+    room: u64,
 }
 
 pub struct Held<'a> {
@@ -66,7 +73,7 @@ pub struct Held<'a> {
 
 impl MemoryGate {
     pub fn new(limit: u64) -> Self {
-        MemoryGate { limit, free: None, used: Mutex::new(0), freed: Condvar::new() }
+        MemoryGate { limit, free: None, inside: Mutex::new(Inside { used: 0, room: u64::MAX }), freed: Condvar::new() }
     }
 
     /// Also looks at what the PC has left: the budget is what somebody chose, and other
@@ -78,26 +85,33 @@ impl MemoryGate {
     /// Waits for room. Something too big for the budget still runs, alone.
     pub fn hold(&self, amount: u64) -> Held<'_> {
         let amount = amount.min(self.limit);
-        let mut used = self.used.lock().unwrap();
+        let mut inside = self.inside.lock().unwrap();
         loop {
+            let free = self.free.map_or(u64::MAX, |free| free());
+            // Work that has only just started has taken almost nothing yet, so what the PC
+            // has left now still counts its share. What it had before any started does not.
+            inside.room = if inside.used == 0 { free } else { inside.room.max(free) };
             // With nothing else running there is nothing to wait for.
-            let short = *used > 0 && self.free.is_some_and(|free| free() < amount);
-            if *used + amount > self.limit {
-                used = self.freed.wait(used).unwrap();
-            } else if short {
-                used = self.freed.wait_timeout(used, Duration::from_secs(2)).unwrap().0;
+            if inside.used == 0 {
+                break;
+            }
+            let together = inside.used + amount;
+            if together > self.limit {
+                inside = self.freed.wait(inside).unwrap();
+            } else if together > inside.room || amount > free {
+                inside = self.freed.wait_timeout(inside, Duration::from_secs(2)).unwrap().0;
             } else {
                 break;
             }
         }
-        *used += amount;
+        inside.used += amount;
         Held { gate: self, amount }
     }
 }
 
 impl Drop for Held<'_> {
     fn drop(&mut self) {
-        *self.gate.used.lock().unwrap() -= self.amount;
+        self.gate.inside.lock().unwrap().used -= self.amount;
         self.gate.freed.notify_all();
     }
 }
@@ -124,5 +138,22 @@ mod tests {
             drop(first);
         });
         assert!(started.load(Ordering::SeqCst));
+    }
+
+    /// KB-0645: the blocks that start together each saw all of the PC's free memory, since
+    /// none of them had taken theirs yet, and together they took more than there was.
+    #[test]
+    fn work_that_starts_together_shares_what_the_pc_has_left() {
+        let gate = MemoryGate::watching(100, Some(|| 10));
+        let (now, most) = (AtomicUsize::new(0), AtomicUsize::new(0));
+        parallel(8, 8, |_| {
+            let _held = gate.hold(4);
+            most.fetch_max(now.fetch_add(1, Ordering::SeqCst) + 1, Ordering::SeqCst);
+            std::thread::sleep(Duration::from_millis(50));
+            now.fetch_sub(1, Ordering::SeqCst);
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(most.load(Ordering::SeqCst), 2);
     }
 }

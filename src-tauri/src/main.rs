@@ -6,6 +6,7 @@ use anyhow::{anyhow, bail, Context, Result};
 use base64::Engine;
 use kryo::format::{Assets, Game, Image, Redist};
 use kryo::freeze::{self, Embed, Estimate, Level, Options, Report};
+use kryo::memory;
 use kryo::power;
 use kryo::progress::{Cancelled, Progress};
 use kryo::scan::{self, ComponentRule, Inspection};
@@ -16,7 +17,6 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{Manager, State};
 use windows::Win32::System::Power::{GetPwrCapabilities, SYSTEM_POWER_CAPABILITIES};
-use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
 
 /// The setup, embedded so the app is one file.
 const SETUP: &[u8] = include_bytes!("../stub/kryoto-setup.exe");
@@ -210,8 +210,8 @@ fn options_for(job: &Job) -> Result<Options> {
             args: job.args.clone(),
         },
         level: job.level,
-        memory: (job.memory_gb << 30).min(freeze::most_memory(memory().ullTotalPhys)),
-        free_memory: Some(free_memory),
+        memory: (job.memory_gb << 30).min(freeze::most_memory(total_memory())),
+        free_memory: Some(memory::free),
         threads: job.threads,
         split: job.split_mb.map(|m| m << 20),
         embed: job.embed,
@@ -485,21 +485,9 @@ struct Machine {
     documents: String,
 }
 
-fn memory() -> MEMORYSTATUSEX {
-    let mut status = MEMORYSTATUSEX { dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
-    // SAFETY: `status` is sized as the call requires.
-    if unsafe { GlobalMemoryStatusEx(&mut status) }.is_err() {
-        status.ullTotalPhys = 8 << 30;
-        status.ullAvailPhys = u64::MAX;
-        status.ullAvailPageFile = u64::MAX;
-    }
-    status
-}
-
-/// What can still be handed out. The second number is the one an allocation fails on.
-fn free_memory() -> u64 {
-    let status = memory();
-    status.ullAvailPhys.min(status.ullAvailPageFile)
+/// This PC's memory; 8 GB where Windows does not say.
+fn total_memory() -> u64 {
+    memory::read().map_or(8 << 30, |m| m.total)
 }
 
 fn can_hibernate() -> bool {
@@ -511,8 +499,8 @@ fn can_hibernate() -> bool {
 #[tauri::command]
 fn machine(app: tauri::AppHandle) -> Machine {
     Machine {
-        memory_gb: (memory().ullTotalPhys + (1 << 29)) >> 30,
-        freeze_gb: freeze::most_memory(memory().ullTotalPhys) >> 30,
+        memory_gb: (total_memory() + (1 << 29)) >> 30,
+        freeze_gb: freeze::most_memory(total_memory()) >> 30,
         can_hibernate: can_hibernate(),
         threads: std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4),
         documents: app.path().document_dir().map(|p| p.join("Permafrost").display().to_string()).unwrap_or_default(),

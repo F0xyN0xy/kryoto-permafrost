@@ -578,11 +578,20 @@ pub fn thaw(manifest: &Manifest, options: &ThawOptions, progress: &Progress) -> 
     Ok(())
 }
 
-/// Decodes the whole repack against the folder it was made from.
-pub fn test_against(manifest: &Manifest, source: &Source, root: &Path, threads: usize, memory: u64, progress: &Progress) -> Result<()> {
+/// Decodes the whole repack against the folder it was made from. `free` is
+/// `Options::free_memory`: the check starts as many blocks at once as the freeze did.
+pub fn test_against(
+    manifest: &Manifest,
+    source: &Source,
+    root: &Path,
+    threads: usize,
+    memory: u64,
+    free: Option<fn() -> u64>,
+    progress: &Progress,
+) -> Result<()> {
     let total: u64 = manifest.blocks.iter().flat_map(|b| &b.entries).map(|e| e.out).sum();
     progress.start(Stage::Testing, total);
-    let gate = MemoryGate::new(memory.max(manifest.peak_block_memory()));
+    let gate = MemoryGate::watching(memory.max(manifest.peak_block_memory()), free);
     let mut order: Vec<usize> = (0..manifest.blocks.len()).collect();
     order.sort_by_key(|&b| std::cmp::Reverse(manifest.blocks[b].stored));
     parallel(threads.max(1), order.len(), |i| {
