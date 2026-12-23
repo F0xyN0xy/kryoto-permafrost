@@ -2,7 +2,8 @@
 
 use anyhow::{bail, Context, Result};
 use kryo::format::{open_repack, Assets, Game};
-use kryo::freeze::{freeze, safe_file_name, Embed, Level, Options};
+use kryo::freeze::{freeze, most_memory, safe_file_name, Embed, Level, Options};
+use kryo::memory;
 use kryo::progress::Progress;
 use kryo::scan::inspect;
 use kryo::thaw::{check_data, thaw, Source, ThawOptions};
@@ -66,9 +67,17 @@ fn watch<T: Send>(progress: Arc<Progress>, work: impl FnOnce() -> Result<T> + Se
     })
 }
 
-fn total_memory() -> u64 {
-    // A safe guess where the OS gives no answer without pulling in a dependency.
-    std::env::var("PERMAFROST_MEMORY_GIB").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(8) << 30
+/// The memory a job may take: what was asked for (`--memory`, or `PERMAFROST_MEMORY_GIB`),
+/// else half of what the PC has, and never all of it.
+fn budget(asked_gib: Option<u64>) -> u64 {
+    // 8 GiB where the system does not say.
+    let total = memory::read().map_or(8 << 30, |m| m.total);
+    let asked = asked_gib.or_else(|| std::env::var("PERMAFROST_MEMORY_GIB").ok()?.parse().ok());
+    within(asked, total)
+}
+
+fn within(asked_gib: Option<u64>, total: u64) -> u64 {
+    asked_gib.map_or(total / 2, |g| g.saturating_mul(1 << 30)).min(most_memory(total))
 }
 
 fn run_freeze(mut args: std::vec::IntoIter<String>) -> Result<()> {
@@ -78,8 +87,8 @@ fn run_freeze(mut args: std::vec::IntoIter<String>) -> Result<()> {
         name: String::new(),
         game: Game::default(),
         level: Level::DeepFreeze,
-        memory: total_memory(),
-        free_memory: None,
+        memory: budget(None),
+        free_memory: Some(memory::free),
         threads: std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4),
         split: None,
         embed: Embed::Auto,
@@ -109,7 +118,7 @@ fn run_freeze(mut args: std::vec::IntoIter<String>) -> Result<()> {
             "--title" => title = Some(value()?),
             "--exe" => exe = Some(value()?),
             "--by" => options.game.repacker = value()?,
-            "--memory" => options.memory = value()?.parse::<u64>()? << 30,
+            "--memory" => options.memory = budget(Some(value()?.parse()?)),
             "--threads" => options.threads = value()?.parse()?,
             "--split" => options.split = Some(value()?.parse::<u64>()? << 20),
             "--stub" => options.stub = Some(std::fs::read(value()?).context("reading the stub")?),
@@ -158,7 +167,7 @@ fn run_thaw(repack: &Path, dest: &Path) -> Result<()> {
         source: Source::new(repack),
         selected: manifest.components.iter().map(|c| c.selected).collect(),
         threads: std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4),
-        memory: total_memory(),
+        memory: budget(None),
         verify: true,
     };
     let progress = Arc::new(Progress::new());
@@ -218,5 +227,19 @@ fn main() -> Result<()> {
             print!("{HELP}");
             Ok(())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// KB-0644: the default was 8 GiB on every PC, also on one with no more than that, and
+    /// `--memory` could name all of it.
+    #[test]
+    fn a_freeze_from_the_terminal_never_gets_all_of_the_pc() {
+        assert_eq!(within(None, 8 << 30), 4 << 30);
+        assert_eq!(within(Some(6), 32 << 30), 6 << 30);
+        assert_eq!(within(Some(16), 16 << 30), most_memory(16 << 30));
     }
 }
