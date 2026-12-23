@@ -8,6 +8,7 @@
 
 ### Changed
 
+- **A new logo.** Permafrost and the setups it makes wear the new kryo.to logo, in plain black and white. The blue ice is gone from the icons, the banner, the default cover and the setup.
 - **Setups are monochrome by default.** Mono is the first accent and the one a setup falls back to; the two blue accents are gone.
 
 ### Fixed
