@@ -134,7 +134,7 @@ export function App() {
     <main className="flex h-full flex-col bg-background text-foreground">
       <header onPointerEnter={() => setHovers((n) => n + 1)} className="drag flex h-11 shrink-0 items-center gap-3 border-b border-border px-4" onDoubleClick={() => void win.toggleMaximize()}>
         <CornerMark hovers={hovers} className="h-7" />
-        <span className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Permafrost</span>
+        <span className="text-xs text-muted-foreground">Permafrost</span>
         <span className="flex-1" />
         <div className="no-drag flex items-center gap-1">
           <button type="button" aria-label="Minimise" className={icon} onClick={() => void win.minimize()}><Minus className="size-4" aria-hidden="true" /></button>
@@ -150,6 +150,14 @@ export function App() {
       ) : null}
       {view.page === 'prepare' && machine ? (
         <Prepare folder={view.folder} inspection={view.inspection} machine={machine} saved={saved} onBack={() => setView({ page: 'start' })} onFreeze={(job, kryotoSize) => void startFreeze(job, kryotoSize)} />
+      ) : null}
+      {/* The page's two columns of panels, while this PC's memory and threads are being read. */}
+      {view.page === 'prepare' && !machine ? (
+        <div role="status" aria-label="Looking at this PC" className="mx-auto grid w-full max-w-5xl flex-1 content-start gap-4 px-6 py-5 lg:grid-cols-2">
+          {['h-96', 'h-56', 'h-32', 'h-64'].map((height) => (
+            <div key={height} className={`kryo-radius bg-card ${height}`} />
+          ))}
+        </div>
       ) : null}
       {view.page === 'freezing' ? <Freezing status={status} title={view.job.title} test={view.job.test} canHibernate={machine?.canHibernate ?? false} /> : null}
       {view.page !== 'freezing' ? <LeavingNotice /> : null}

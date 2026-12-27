@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { AsciiBar, AsciiSpark, Button, Caption, Dropdown, Label, Stat } from '@/ui'
+import { AsciiBar, Button, Caption, Dropdown, Label, Spark, Stat } from '@/ui'
 import { Check as CheckIcon } from '@/ui/pixel-icons'
 import { duration, ratio, size, type Status, type Then } from '@/lib/api'
-import { IceGrid } from '@/ui/IceGrid'
+import { Blocks } from '@/ui/Blocks'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -56,8 +56,13 @@ export function Freezing({ status, title, test, canHibernate }: { status: Status
 
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[1fr_22rem]">
-      <div className="relative min-h-0 min-w-0 border-r border-border">
-        <IceGrid done={compressing ? share : status.stage === 'reading' ? 0 : 1} kept={overall || 0.4} className="absolute inset-0 size-full p-6" />
+      <div className="flex min-h-0 min-w-0 flex-col gap-4 border-r border-border p-6">
+        <Blocks done={status.blocksDone} total={status.blocksTotal} kept={compressing ? kept : stored > 0 ? status.packed / stored : 0} className="min-h-0 flex-1 overflow-hidden" />
+        <p className="text-xs text-muted-foreground">
+          {status.blocksTotal === 0
+            ? 'Reading the folder. The blocks are planned once every repeat is found.'
+            : 'One square is one block. White is what the repack keeps of it, on average.'}
+        </p>
       </div>
       <div className="flex min-h-0 flex-col gap-5 overflow-y-auto p-6">
         <div className="grid gap-1">
@@ -74,19 +79,19 @@ export function Freezing({ status, title, test, canHibernate }: { status: Status
         <AsciiBar fraction={status.total > 0 ? share : null} cells={30} />
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-          <Stat label="Ratio so far" value={settled ? `${(kept * 100).toFixed(1)}%` : '...'} />
+          <Stat label="Ratio so far" value={settled ? `${(kept * 100).toFixed(1)}%` : null} />
           <Stat label="Written" value={size(status.packed)} />
-          <Stat label="Repeated data" value={status.original > 0 ? size(status.repeated) : '...'} />
-          <Stat label="Blocks" value={status.blocksTotal > 0 ? `${status.blocksDone} of ${status.blocksTotal}` : '...'} />
-          <Stat label="Speed" value={speed > 0 ? `${size(speed)}/s` : '...'} />
-          <Stat label="Time left" value={left > 0 && !status.paused ? duration(left) : '...'} />
+          <Stat label="Repeated data" value={status.original > 0 ? size(status.repeated) : null} />
+          <Stat label="Blocks" value={status.blocksTotal > 0 ? `${status.blocksDone} of ${status.blocksTotal}` : null} />
+          <Stat label="Speed" value={speed > 0 ? `${size(speed)}/s` : null} />
+          <Stat label="Time left" value={left > 0 && !status.paused ? duration(left) : null} />
           <Stat label="Elapsed" value={duration(status.seconds)} />
         </dl>
 
         {ratios.length > 1 ? (
           <div className="grid gap-1">
-            <Caption>Ratio over time</Caption>
-            <AsciiSpark samples={ratios} width={34} />
+            <Caption>{`Ratio over time, ${Math.min(...ratios).toFixed(1)}% to ${Math.max(...ratios).toFixed(1)}%`}</Caption>
+            <Spark samples={ratios} />
           </div>
         ) : null}
 
@@ -94,14 +99,14 @@ export function Freezing({ status, title, test, canHibernate }: { status: Status
           {stages.map((stage, i) => (
             <li key={stage.id} className={cn('flex items-center gap-2', i === at ? 'text-foreground' : 'text-muted-foreground')}>
               <span className="grid size-4 place-items-center">
-                {i < at ? <CheckIcon className="size-3" aria-hidden="true" /> : <span className={cn('size-1.5', i === at ? 'bg-foreground' : 'bg-border')} />}
+                {i < at ? <CheckIcon className="size-3" aria-hidden="true" /> : <span className={cn('size-2.5', i === at ? 'bg-foreground' : 'bg-border')} />}
               </span>
               {stage.label}
             </li>
           ))}
         </ol>
 
-        <p className="min-h-4 truncate text-[11px] text-muted-foreground" title={status.detail}>{status.detail}</p>
+        <p className="min-h-4 truncate text-xs text-muted-foreground" title={status.detail}>{status.detail}</p>
 
         <div className="mt-auto grid gap-1">
           <Caption>When it is done</Caption>
@@ -119,13 +124,13 @@ export function Freezing({ status, title, test, canHibernate }: { status: Status
               ...(canHibernate ? [{ value: 'hibernate' as const, label: 'Hibernate the PC' }] : []),
             ]}
           />
-          {then !== 'nothing' ? <p className="text-[11px] text-muted-foreground">You get a minute to stop it. If the freeze fails, the PC stays on.</p> : null}
+          {then !== 'nothing' ? <p className="text-xs text-muted-foreground">You get a minute to stop it. If the freeze fails, the PC stays on.</p> : null}
         </div>
 
         <div className="grid gap-2">
           {asking ? (
             <>
-              <Label className="normal-case tracking-normal text-foreground">Stop here?</Label>
+              <Label className=" text-foreground">Stop here?</Label>
               <p className="text-xs text-muted-foreground">Finished blocks are kept. Freeze the same folder again and it picks up from them.</p>
               <div className="grid grid-cols-2 gap-2">
                 <Button onClick={() => setAsking(false)}>Keep going</Button>

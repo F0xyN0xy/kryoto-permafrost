@@ -10,14 +10,14 @@ function Field({ label, children, hint }: { label: string; children: ReactNode; 
     <label className="grid gap-1.5">
       <Caption>{label}</Caption>
       {children}
-      {hint ? <span className="text-[11px] text-muted-foreground">{hint}</span> : null}
+      {hint ? <span className="text-xs text-muted-foreground">{hint}</span> : null}
     </label>
   )
 }
 
 function Group({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {
   return (
-    <section className="kryo-radius grid gap-3 border border-border p-4">
+    <section className="kryo-radius grid gap-3 bg-card p-5">
       <div className="flex items-center justify-between gap-3">
         <Label>{title}</Label>
         {aside}
@@ -176,7 +176,7 @@ export function Prepare({ folder, inspection, machine, saved, onBack, onFreeze }
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
         <div className="mx-auto grid w-full max-w-5xl gap-4 lg:grid-cols-2">
           <div className="grid content-start gap-4">
-            <Group title="The game" aside={<Caption>{size(inspection.size)} · {inspection.files} files</Caption>}>
+            <Group title="The game" aside={<Caption>{size(inspection.size)}, {inspection.files} files</Caption>}>
               <div className="flex gap-2">
                 <input aria-label="Search Kryoto" className={inputCls} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void search()} placeholder="Find this game on Kryoto" />
                 <Button disabled={searching || !query.trim()} onClick={() => void search()}>
@@ -229,7 +229,7 @@ export function Prepare({ folder, inspection, machine, saved, onBack, onFreeze }
                     key={row.pattern}
                     checked={job.exclude.includes(row.pattern)}
                     onChange={(on) => set('exclude', on ? [...job.exclude, row.pattern] : job.exclude.filter((p) => p !== row.pattern))}
-                    label={`${row.label}  ·  ${row.files} files, ${size(row.bytes)}`}
+                    label={`${row.label}: ${row.files} files, ${size(row.bytes)}`}
                   />
                 ))}
               </Group>
@@ -237,13 +237,13 @@ export function Prepare({ folder, inspection, machine, saved, onBack, onFreeze }
 
             {job.components.length > 0 ? (
               <Group title="Optional parts">
-                <p className="text-[11px] text-muted-foreground">Each goes in its own file, so players can skip the download.</p>
+                <p className="text-xs text-muted-foreground">Each goes in its own file, so players can skip the download.</p>
                 {job.components.map((part, i) => (
                   <Check
                     key={part.id}
                     checked={part.selected}
                     onChange={(on) => set('components', job.components.map((c, n) => (n === i ? { ...c, selected: on } : c)))}
-                    label={`${part.name}  ·  ${size(part.size)}, ${part.selected ? 'ticked' : 'not ticked'} by default`}
+                    label={`${part.name}: ${size(part.size)}, ${part.selected ? 'ticked' : 'not ticked'} by default`}
                   />
                 ))}
               </Group>
@@ -265,11 +265,11 @@ export function Prepare({ folder, inspection, machine, saved, onBack, onFreeze }
               <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
                 {estimate ? (
                   <dl className="flex gap-6 text-xs">
-                    <div><dt className="text-[10px] uppercase tracking-wider text-muted-foreground">About</dt><dd className="m-0 text-sm font-bold tabular-nums">{size(estimate.estimated)}</dd></div>
-                    <div><dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Ratio</dt><dd className="m-0 text-sm font-bold tabular-nums">{ratio(estimate.estimated, estimate.original).toFixed(1)}%</dd></div>
+                    <div><dt className="text-xs text-muted-foreground">About</dt><dd className="m-0 text-sm font-bold tabular-nums">{size(estimate.estimated)}</dd></div>
+                    <div><dt className="text-xs text-muted-foreground">Ratio</dt><dd className="m-0 text-sm font-bold tabular-nums">{ratio(estimate.estimated, estimate.original).toFixed(1)}%</dd></div>
                   </dl>
                 ) : (
-                  <p className="text-[11px] text-muted-foreground">Tries a sample of each kind of file. Repeated data usually beats it.</p>
+                  <p className="text-xs text-muted-foreground">Tries a sample of each kind of file. Repeated data usually beats it.</p>
                 )}
                 {estimating ? <Busy label="Estimating" /> : <Button size="sm" onClick={() => void runEstimate()}>Estimate size</Button>}
               </div>
@@ -318,16 +318,16 @@ export function Prepare({ folder, inspection, machine, saved, onBack, onFreeze }
                   </div>
                   <div className="grid gap-1.5">
                     <Caption>Icon</Caption>
-                    <Segmented value={job.icon === 'game' || job.icon === 'kryoto' ? job.icon : 'own'} onChange={(v) => (v === 'own' ? void pickIcon() : set('icon', v))} label="Setup icon" options={[{ value: 'game', label: "The game's" }, { value: 'kryoto', label: 'Kryo.to' }, { value: 'own', label: 'My .ico' }]} />
+                    <Segmented value={job.icon === 'game' || job.icon === 'kryoto' ? job.icon : 'own'} onChange={(v) => (v === 'own' ? void pickIcon() : set('icon', v))} label="Setup icon" options={[{ value: 'game', label: "The game's" }, { value: 'kryoto', label: 'kryo.to' }, { value: 'own', label: 'My .ico' }]} />
                   </div>
                 </div>
               </div>
               {job.cover ? (
-                <button type="button" className="flex w-fit items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground" onClick={() => { set('cover', null); setPreview(null) }}>
+                <button type="button" className="flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground" onClick={() => { set('cover', null); setPreview(null) }}>
                   <X className="size-3" aria-hidden="true" />
                   Use the logo instead
                 </button>
-              ) : <p className="text-[11px] text-muted-foreground">No cover? The setup freezes the logo instead.</p>}
+              ) : <p className="text-xs text-muted-foreground">No cover? The setup freezes the logo instead.</p>}
             </Group>
 
             <Group title="Output">

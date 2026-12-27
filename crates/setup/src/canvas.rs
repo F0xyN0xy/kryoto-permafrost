@@ -6,12 +6,12 @@ use std::collections::HashMap;
 
 pub type Color = u32;
 
-pub const BG: Color = 0x0a0a0a;
-pub const PANEL: Color = 0x121212;
+pub const BG: Color = 0x0b0b0b;
+pub const PANEL: Color = 0x131313;
 pub const LINE: Color = 0x2a2a2a;
-pub const MUTED: Color = 0x8c8c8c;
-pub const INK: Color = 0xededed;
-pub const DANGER: Color = 0xf07a7a;
+pub const MUTED: Color = 0x9a9a9a;
+pub const INK: Color = 0xf5f5f5;
+pub const DANGER: Color = 0xff4632;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Face {

@@ -4,6 +4,18 @@ import { Copy, FolderOpen, Play } from '@/ui/pixel-icons'
 import { api, duration, parseSize, ratio, size, type Report } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
+/** What is left of the folder in a hundred cells, one for each per cent. */
+function Share({ of, strong }: { of: number; strong?: boolean }) {
+  const full = Math.min(100, Math.max(1, Math.round(of * 100)))
+  const cells = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => `M${(from + i) * 6} 0h5v10h-5z`).join('')
+  return (
+    <svg viewBox="0 0 599 10" preserveAspectRatio="none" fill="currentColor" aria-hidden="true" className={cn('block h-2.5 w-full', strong ? 'text-foreground' : 'text-muted-foreground')}>
+      <path d={cells(full, 100)} className="pf-trace" />
+      <path d={cells(0, full)} />
+    </svg>
+  )
+}
+
 /** One row of the walk from the original size down to the repack. */
 function Step({ label, note, amount, left, total, strong }: { label: string; note?: string; amount: string; left: number; total: number; strong?: boolean }) {
   return (
@@ -11,11 +23,11 @@ function Step({ label, note, amount, left, total, strong }: { label: string; not
       <div className="flex items-baseline justify-between gap-4 text-xs">
         <span className={cn('min-w-0 truncate', strong ? 'font-bold text-foreground' : 'text-muted-foreground')}>
           {label}
-          {note ? <span className="ml-2 text-[10px] text-muted-foreground">{note}</span> : null}
+          {note ? <span className="ml-2 text-xs text-muted-foreground">{note}</span> : null}
         </span>
         <span className={cn('shrink-0 tabular-nums', strong && 'font-bold')}>{amount}</span>
       </div>
-      <div className="h-1.5 bg-secondary"><div className={cn('h-full', strong ? 'bg-primary' : 'bg-muted-foreground')} style={{ width: `${Math.max(0.5, (left / Math.max(1, total)) * 100)}%` }} /></div>
+      <Share of={left / Math.max(1, total)} strong={strong} />
     </li>
   )
 }
@@ -52,9 +64,9 @@ export function Result({ report, title, kryotoSize, onAgain }: { report: Report;
             </div>
           </header>
 
-          <dl className="kryo-radius grid grid-cols-2 gap-4 border border-border p-4 sm:grid-cols-3 lg:grid-cols-6">
+          <dl className="kryo-radius grid grid-cols-2 gap-4 bg-card p-5 sm:grid-cols-3 lg:grid-cols-6">
             <Stat label="Ratio" value={`${share.toFixed(1)}%`} />
-            <Stat label="Smaller by" value={`${times.toFixed(2)}x`} />
+            <Stat label="Smaller by" value={`${times.toFixed(2)} times`} />
             <Stat label="Saved" value={size(saved)} />
             <Stat label="Took" value={duration(report.seconds)} />
             <Stat label="Speed" value={`${size(report.original / Math.max(1, report.seconds))}/s`} />
@@ -62,7 +74,7 @@ export function Result({ report, title, kryotoSize, onAgain }: { report: Report;
           </dl>
 
           {kryoto ? (
-            <p className="kryo-radius border border-border p-4 text-xs">
+            <p className="kryo-radius bg-card p-5 text-sm">
               {report.totalOutput < kryoto
                 ? <>This repack is <strong>{size(kryoto - report.totalOutput)}</strong> smaller than the {size(kryoto)} Kryoto download ({ratio(report.totalOutput, kryoto).toFixed(1)}% of it).</>
                 : <>The Kryoto download is {size(kryoto)}, so this repack saves nothing over it. A stronger mode may.</>}
@@ -85,7 +97,7 @@ export function Result({ report, title, kryotoSize, onAgain }: { report: Report;
             <section className="grid content-start gap-3">
               <Label>By kind of file</Label>
               <table className="w-full text-xs">
-                <thead className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                <thead className="text-xs text-muted-foreground">
                   <tr>
                     <th scope="col" className="pb-1 text-left font-normal">Kind</th>
                     <th scope="col" className="pb-1 text-right font-normal">Files</th>
@@ -106,7 +118,7 @@ export function Result({ report, title, kryotoSize, onAgain }: { report: Report;
                   ))}
                 </tbody>
               </table>
-              <Caption>Files {report.files} · Blocks {report.codecs.reduce((n, c) => n + c.blocks, 0)} · {report.codecs.map((c) => c.codec).join(', ')}</Caption>
+              <Caption>{report.files} files, {report.codecs.reduce((n, c) => n + c.blocks, 0)} blocks: {report.codecs.map((c) => c.codec).join(', ')}</Caption>
             </section>
           </div>
 

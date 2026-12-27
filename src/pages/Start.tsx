@@ -47,9 +47,9 @@ export function Start({ log, hovering, busy, error, onPick }: {
             <Label>Past repacks</Label>
             <Caption>{size(saved)} saved so far</Caption>
           </div>
-          <div className="kryo-radius overflow-hidden border border-border">
+          <div className="kryo-radius overflow-hidden bg-card">
             <table className="w-full text-left text-xs">
-              <thead className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              <thead className="text-xs text-muted-foreground">
                 <tr className="border-b border-border">
                   <th scope="col" className="px-4 py-2 font-normal">Game</th>
                   <th scope="col" className="px-4 py-2 font-normal">Mode</th>

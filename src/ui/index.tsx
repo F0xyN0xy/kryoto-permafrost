@@ -5,29 +5,30 @@ import { Check as CheckIcon, ChevronDown, Copy, X } from '@/ui/pixel-icons'
 import { cn } from '@/lib/utils'
 import { isTauri, isWeb } from '@/lib/bridge'
 import { anchorId, anchorOf } from '@/lib/setting-anchor'
+import { PixelBar } from './pixel-scene'
 
 export { Busy } from './Busy'
 export { Matrix, type MatrixState } from './Matrix'
 import { closeMenu, justClosed, onPopupChange, openMenu, popupOpen } from '@/lib/popup'
 
 /**
- * The client's primitives, in kryo.to's voice: tracked uppercase labels,
- * hairline borders on near-black cards, pill chrome, a white pill for the one
- * thing that matters on a surface. Icons are lucide, as on the site and in
- * Forge - never a typed character.
+ * The client's primitives, in kryo.to's voice: words in sentence case,
+ * panels a step lighter than the page, pill controls, a white pill for the one
+ * thing that matters on a surface. Icons are the pixel icons (ui/pixel-icons),
+ * never a typed character.
  */
 
 /* ── Type ────────────────────────────────────────────────── */
 
-/** The site's section heading: `text-xs uppercase tracking-[0.25em]`. */
+/** A section's heading. */
 export function Label({ children, className }: { children: ReactNode; className?: string }) {
-  return <h2 className={cn('text-xs uppercase tracking-[0.25em] text-primary', className)}>{children}</h2>
+  return <h2 className={cn('text-sm font-bold text-foreground', className)}>{children}</h2>
 }
 
 /** The small caption under or beside a value. */
 export function Caption({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span className={cn('text-[10px] uppercase tracking-wider text-muted-foreground', className)}>{children}</span>
+    <span className={cn('text-xs text-muted-foreground', className)}>{children}</span>
   )
 }
 
@@ -37,7 +38,7 @@ export function Tag({ children, tone, title, className }: { children: ReactNode;
     <span
       title={title}
       className={cn(
-        'kryo-pill inline-flex shrink-0 items-center gap-1 border px-1.5 py-px text-[9px] uppercase tracking-wider',
+        'kryo-pill inline-flex shrink-0 items-center gap-1 border px-1.5 py-px text-[11px]',
         tone === 'primary' ? 'border-primary/60 text-primary' : 'border-border text-muted-foreground',
         className,
       )}
@@ -47,12 +48,12 @@ export function Tag({ children, tone, title, className }: { children: ReactNode;
   )
 }
 
-/** A figure with its caption, in a `dl`: Play time, Speed. */
-export function Stat({ label, value }: { label: string; value: string }) {
+/** A figure with its caption, in a `dl`. `null` is not known yet: its place, empty. */
+export function Stat({ label, value }: { label: string; value: string | null }) {
   return (
-    <div className="grid gap-1">
-      <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</dt>
-      <dd className="m-0 text-sm tabular-nums text-foreground">{value}</dd>
+    <div className="grid gap-0.5">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="m-0 min-h-6 text-lg font-bold leading-6 tabular-nums text-foreground">{value ?? <span role="img" aria-label="Not known yet" className="kryo-trace mt-1.5 h-3.5 w-14" />}</dd>
     </div>
   )
 }
@@ -61,8 +62,8 @@ export function Stat({ label, value }: { label: string; value: string }) {
 export function Fact({ k, v, mono = false }: { k: string; v: string; mono?: boolean }) {
   return (
     <>
-      <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">{k}</dt>
-      <dd className={cn('m-0 select-text break-all text-foreground/90', mono && 'kryo-ascii-art text-[11px]')}>{v}</dd>
+      <dt className="text-xs text-muted-foreground">{k}</dt>
+      <dd className={cn('m-0 select-text break-all text-foreground/90', mono && 'kryo-ascii-art text-xs')}>{v}</dd>
     </>
   )
 }
@@ -81,10 +82,10 @@ export function Button({ variant = 'outline', size = 'md', className, ...rest }:
       type="button"
       {...rest}
       className={cn(
-        'kryo-pill kryo-press inline-flex shrink-0 items-center justify-center gap-2 font-bold uppercase tracking-wider disabled:opacity-40',
-        size === 'sm' && 'h-7 px-3 text-[10px]',
-        size === 'md' && 'h-9 px-4 text-[11px]',
-        size === 'lg' && 'h-12 px-8 text-sm tracking-[0.2em]',
+        'kryo-pill kryo-press inline-flex shrink-0 items-center justify-center gap-2 font-bold disabled:opacity-40',
+        size === 'sm' && 'h-7 px-3 text-xs',
+        size === 'md' && 'h-9 px-4 text-xs',
+        size === 'lg' && 'h-12 px-8 text-sm',
         variant === 'primary' && 'bg-primary text-primary-foreground hover:opacity-90',
         variant === 'outline' &&
           'border border-border text-muted-foreground hover:border-foreground hover:text-foreground',
@@ -152,7 +153,7 @@ export function Modal({
   return createPortal(
     <div
       ref={overlay}
-      className="kryo-fade fixed inset-0 z-[500] grid place-items-center bg-black/70 p-6 backdrop-blur-sm"
+      className="kryo-fade fixed inset-0 z-[500] grid place-items-center bg-black/70 p-6"
       onPointerDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -207,7 +208,7 @@ export function Panes<T extends string>({
             aria-current={current === id}
             onClick={() => onChange(id)}
             className={cn(
-              'kryo-pill px-3 py-2 text-left text-[11px] uppercase tracking-wider transition-colors',
+              'kryo-pill px-3 py-2 text-left text-xs transition-colors',
               current === id
                 ? 'bg-primary font-bold text-primary-foreground'
                 : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
@@ -279,7 +280,7 @@ export function MenuList({ items, onDone, autoFocus = true }: { items: MenuEntry
           >
             {item.icon ? <span className="grid size-3.5 place-items-center [&>svg]:size-3.5">{item.icon}</span> : null}
             <span className="grow truncate">{item.label}</span>
-            {item.hint ? <span className="text-[10px] tracking-wider opacity-60">{item.hint}</span> : null}
+            {item.hint ? <span className="text-xs opacity-60">{item.hint}</span> : null}
           </button>
         ),
       )}
@@ -503,7 +504,7 @@ export function Segmented<T extends string>({
           }}
           onClick={() => onChange(o.value)}
           className={cn(
-            'kryo-pill h-7 px-3 text-[10px] font-bold uppercase tracking-wider transition-colors',
+            'kryo-pill h-7 px-3 text-xs font-bold transition-colors',
             value === o.value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
           )}
         >
@@ -563,7 +564,7 @@ export function Dropdown<T extends string>({
         onClick={() => setOpen((o) => !o)}
         className={cn(
           'kryo-pill flex w-full items-center gap-2 border bg-background text-left text-foreground transition-colors hover:border-foreground/60 aria-expanded:border-foreground',
-          size === 'sm' ? 'h-7 pl-3 pr-2 text-[11px]' : 'h-9 pl-4 pr-3 text-xs',
+          size === 'sm' ? 'h-7 pl-3 pr-2 text-xs' : 'h-9 pl-4 pr-3 text-xs',
           emphasis ? 'border-foreground font-bold' : 'border-border',
         )}
       >
@@ -593,7 +594,7 @@ export function Dropdown<T extends string>({
             >
               <span className="grid size-3.5 place-items-center">{o.value === value ? <CheckIcon className="size-3.5" /> : null}</span>
               <span className="grow truncate">{o.label}</span>
-              {o.hint ? <span className="text-[10px] opacity-60">{o.hint}</span> : null}
+              {o.hint ? <span className="text-xs opacity-60">{o.hint}</span> : null}
             </button>
           ))}
         </div>
@@ -610,7 +611,7 @@ export function CommandLine({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <div className="kryo-radius flex items-stretch overflow-hidden border border-border bg-background">
-      <code className="kryo-ascii-art min-w-0 flex-1 select-text break-all px-3 py-2.5 text-[11px] leading-relaxed text-foreground">
+      <code className="kryo-ascii-art min-w-0 flex-1 select-text break-all px-3 py-2.5 text-xs leading-relaxed text-foreground">
         {text}
       </code>
       <button
@@ -634,32 +635,9 @@ export function CommandLine({ text }: { text: string }) {
   )
 }
 
-/* ── ASCII ───────────────────────────────────────────────── */
+/* ── Progress ────────────────────────────────────────────── */
 
-const FILLED = '█'
-const PARTIAL = ['', '▏', '▎', '▍', '▌', '▋', '▊', '▉']
-const EMPTY = '·'
-
-/** kryo.to's AsciiBar track: whole blocks, an eighth-block head, dotted rest. */
-export function asciiTrack(fraction: number, cells: number): string {
-  const f = Math.max(0, Math.min(1, fraction))
-  const exact = f * cells
-  const whole = Math.floor(exact)
-  const head = whole >= cells ? '' : (PARTIAL[Math.floor((exact - whole) * 8)] ?? '')
-  return FILLED.repeat(Math.min(whole, cells)) + head + EMPTY.repeat(Math.max(0, cells - whole - (head ? 1 : 0)))
-}
-
-function sweep(tick: number, cells: number): string {
-  const width = 5
-  const max = Math.max(0, cells - width)
-  const step = max ? Math.abs(tick) % (max * 2) : 0
-  const pos = step <= max ? step : max * 2 - step
-  let out = ''
-  for (let i = 0; i < cells; i++) out += i >= pos && i < pos + width ? FILLED : EMPTY
-  return out
-}
-
-/** Progress as the site draws it. `null` sweeps, for work with no total. */
+/** Progress in square cells, as every Kryoto app draws it. `null`: one light runs along them, for work with no total. */
 export function AsciiBar({
   fraction,
   cells = 28,
@@ -671,41 +649,44 @@ export function AsciiBar({
   className?: string
   showPct?: boolean
 }) {
-  const [tick, setTick] = useState(0)
-  useEffect(() => {
-    if (fraction !== null) return
-    const t = window.setInterval(() => setTick((n) => n + 1), 110)
-    return () => window.clearInterval(t)
-  }, [fraction])
   return (
     <span
       role="progressbar"
       aria-valuenow={fraction === null ? undefined : Math.round(fraction * 100)}
       aria-valuemin={0}
       aria-valuemax={100}
-      className={cn('kryo-ascii-art inline-flex items-baseline gap-2 whitespace-pre text-xs leading-none', className)}
+      className={cn('inline-flex max-w-full items-baseline gap-2 text-xs leading-none', className)}
     >
-      <span>{fraction === null ? sweep(tick, cells) : asciiTrack(fraction, cells)}</span>
-      {showPct ? (
-        <span className="w-12 text-right tabular-nums text-muted-foreground">
-          {fraction === null ? '···' : `${(fraction * 100).toFixed(fraction >= 0.995 ? 0 : 1)}%`}
-        </span>
+      <PixelBar at={fraction} cells={cells} className="shrink!" />
+      {showPct && fraction !== null ? (
+        <span className="w-12 text-right tabular-nums text-muted-foreground">{`${(fraction * 100).toFixed(fraction >= 0.995 ? 0 : 1)}%`}</span>
       ) : null}
     </span>
   )
 }
 
-const SPARK = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█']
+const SPARK_ROWS = 6
 
-/** A speed graph in block characters, newest on the right. */
-export function AsciiSpark({ samples, width = 48, className }: { samples: number[]; width?: number; className?: string }) {
+/** How a share moved, newest on the right: the lowest it was stands one cell high, the highest six. */
+export function Spark({ samples, width = 40, className }: { samples: number[]; width?: number; className?: string }) {
   const recent = samples.slice(-width)
-  const max = Math.max(1, ...recent)
-  const line = recent.map((v) => SPARK[Math.min(7, Math.round((v / max) * 7))] ?? '▁').join('')
+  const low = Math.min(...recent)
+  const span = Math.max(...recent) - low
+  let on = ''
+  let off = ''
+  for (let x = 0; x < width; x++) {
+    const v = recent[x - (width - recent.length)]
+    const high = v === undefined ? 0 : span > 0 ? 1 + Math.round(((v - low) / span) * (SPARK_ROWS - 1)) : 1
+    for (let y = 0; y < SPARK_ROWS; y++) {
+      const d = `M${x * 7} ${y * 7}h6v6h-6z`
+      if (SPARK_ROWS - y <= high) on += d
+      else off += d
+    }
+  }
   return (
-    <span className={cn('kryo-ascii-art whitespace-pre text-sm leading-none text-foreground/80', className)} aria-hidden>
-      {'·'.repeat(Math.max(0, width - recent.length))}
-      {line}
-    </span>
+    <svg viewBox={`0 0 ${width * 7 - 1} ${SPARK_ROWS * 7 - 1}`} fill="currentColor" shapeRendering="crispEdges" aria-hidden="true" className={cn('block w-full', className)}>
+      <path d={off} className="pf-trace" />
+      <path d={on} />
+    </svg>
   )
 }
