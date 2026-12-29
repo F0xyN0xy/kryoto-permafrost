@@ -1,7 +1,7 @@
 {
   "name": "kryoto-permafrost",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "type": "module",
   "description": "Freeze a game folder into a .kryo repack with its own setup.",
